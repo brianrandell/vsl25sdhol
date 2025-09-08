@@ -1,0 +1,35 @@
+.chat-header-container {
+    top: 0; 
+    padding: 1.5rem; 
+}
+
+.chat-header-controls {
+    margin-bottom: 1.5rem; 
+}
+
+h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.new-chat-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: rgb(55, 65, 81);
+}
+
+/* MCP Button Styles */
+.btn-default.mcp-enabled { background-color: #10b981; color: white; border-color: #059669; }
+.btn-default.mcp-enabled:hover { background-color: #059669; border-color: #047857; }
+.mcp-status-badge { font-size: 0.75rem; font-weight: 600; margin-left: 0.25rem; padding: 0.125rem 0.25rem; border-radius: 4px; min-width: 1rem; text-align: center; display: inline-block; }
+.status-connected { background-color: #10b981; color: white; }
+.status-connecting { background-color: #f59e0b; color: white; animation: pulse 1.5s ease-in-out infinite; }
+.status-error { background-color: #ef4444; color: white; }
+.status-disconnected { background-color: #6b7280; color: white; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+@media (min-width: 768px) {
+    .chat-header-container {
+        position: sticky;
+    }
+}

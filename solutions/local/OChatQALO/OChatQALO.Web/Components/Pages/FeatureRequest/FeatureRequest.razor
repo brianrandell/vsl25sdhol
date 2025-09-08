@@ -1,0 +1,215 @@
+@page "/feature-request"
+@using OChatQALO.AI.Services
+@using OChatQALO.Web.Components.Pages.Chat
+@using OChatQALO.Web.Components.Pages.FeatureRequest
+@inject IFeatureRequestService FeatureRequestService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Feature Request</PageTitle>
+
+<ChatHeader OnNewChat="@(() => Task.CompletedTask)" />
+
+<div class="feature-request-page">
+    <!-- Status Messages -->
+    @if (currentState == ProcessingState.Error && !string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="status-container page-width">
+            <div class="status-card error">
+                <div class="status-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                    </svg>
+                </div>
+                <div class="status-content">
+                    <h3>Unable to process request</h3>
+                    <p>@errorMessage</p>
+                    <button @onclick="RetryOrReset" class="btn-subtle retry-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="action-icon">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                        </svg>
+                        Try again
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (currentState == ProcessingState.Success && !string.IsNullOrEmpty(createdIssueUrl))
+    {
+        <div class="status-container page-width">
+            <div class="status-card success">
+                <div class="status-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div class="status-content">
+                    <h3>GitHub issue created successfully!</h3>
+                    <p>Your feature request has been converted into a GitHub issue.</p>
+                    <div class="status-actions">
+                        <a href="@createdIssueUrl" target="_blank" class="btn-create">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="action-icon">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                            </svg>
+                            View on GitHub
+                        </a>
+                        <button @onclick="CreateAnother" class="btn-subtle">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="action-icon">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                            </svg>
+                            Create Another
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Main Content -->
+    <div class="main-content">
+        @if (currentState == ProcessingState.Processing)
+        {
+            <div class="processing-container page-width">
+                <div class="processing-card">
+                    <div class="processing-animation">
+                        <div class="spinner"></div>
+                    </div>
+                    <h2>@processingMessage</h2>
+                    <p>Please wait while we analyze your request and generate a structured GitHub issue...</p>
+                </div>
+            </div>
+        }
+        else if (currentState == ProcessingState.Success && featureRequest != null)
+        {
+            <!-- Show final success state with option to create another -->
+        }
+        else
+        {
+            <!-- Input Form -->
+            <div class="input-section">
+                <div class="page-width intro-content">
+                    <h1>Create Feature Request</h1>
+                    <p class="intro-text">
+                        Describe your feature request in natural language, and our AI will help you create a structured GitHub issue. 
+                        Be specific about what you want, why it's needed, and how it should work.
+                    </p>
+                </div>
+
+                <FeatureRequestInput 
+                    IsLoading="@(currentState == ProcessingState.Processing)"
+                    OnSubmit="@ProcessFeatureRequestAsync"
+                    OnClear="@ClearForm"
+                    InitialText="@originalUserInput" />
+            </div>
+
+            <!-- Preview Section -->
+            <FeatureRequestPreview 
+                FeatureRequest="@featureRequest"
+                IsCreatingIssue="@(currentState == ProcessingState.Creating)"
+                ShowPlaceholder="@(featureRequest == null && currentState == ProcessingState.Idle)"
+                OnCreateIssue="@CreateGitHubIssueAsync"
+                OnEdit="@EditRequest" />
+        }
+    </div>
+</div>
+
+
+@code {
+    private enum ProcessingState
+    {
+        Idle,
+        Processing,
+        Creating,
+        Success,
+        Error
+    }
+
+    private ProcessingState currentState = ProcessingState.Idle;
+    private FeatureRequestResult? featureRequest;
+    private string? createdIssueUrl;
+    private string? errorMessage;
+    private string processingMessage = "Analyzing your feature request";
+    private string? originalUserInput;
+
+    private async Task ProcessFeatureRequestAsync(string userInput)
+    {
+        if (string.IsNullOrWhiteSpace(userInput))
+            return;
+
+        currentState = ProcessingState.Processing;
+        processingMessage = "Analyzing your feature request";
+        originalUserInput = userInput; // Store the original input for editing
+        featureRequest = null;
+        createdIssueUrl = null;
+        errorMessage = null;
+
+        try
+        {
+            featureRequest = await FeatureRequestService.ProcessNaturalLanguageRequestAsync(userInput);
+            
+            if (featureRequest.IsValid)
+            {
+                currentState = ProcessingState.Idle; // Show preview
+            }
+            else
+            {
+                currentState = ProcessingState.Error;
+                errorMessage = featureRequest.ErrorMessage;
+            }
+        }
+        catch (Exception ex)
+        {
+            currentState = ProcessingState.Error;
+            errorMessage = $"An error occurred while processing your request: {ex.Message}";
+        }
+    }
+
+    private async Task CreateGitHubIssueAsync()
+    {
+        if (featureRequest == null || !featureRequest.IsValid)
+            return;
+
+        currentState = ProcessingState.Creating;
+        processingMessage = "Creating GitHub issue";
+        
+        try
+        {
+            createdIssueUrl = await FeatureRequestService.CreateGitHubIssueAsync(featureRequest);
+            currentState = ProcessingState.Success;
+        }
+        catch (Exception ex)
+        {
+            currentState = ProcessingState.Error;
+            errorMessage = $"Failed to create GitHub issue: {ex.Message}";
+        }
+    }
+
+    private void ClearForm()
+    {
+        currentState = ProcessingState.Idle;
+        featureRequest = null;
+        createdIssueUrl = null;
+        errorMessage = null;
+        originalUserInput = null; // Clear the stored input text
+    }
+
+    private void EditRequest()
+    {
+        currentState = ProcessingState.Idle;
+        createdIssueUrl = null;
+        errorMessage = null;
+        featureRequest = null; // Clear the preview to show input form again
+        // originalUserInput will be used to restore text in the input component
+    }
+
+    private void RetryOrReset()
+    {
+        ClearForm();
+    }
+
+    private void CreateAnother()
+    {
+        ClearForm();
+    }
+}

@@ -1,0 +1,36 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OChatQALO.Web", "OChatQALO\OChatQALO.Web\OChatQALO.Web.csproj", "{799E1F8C-2007-5815-3430-A5CC939D0AA1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OChatQALO.ServiceDefaults", "OChatQALO\OChatQALO.ServiceDefaults\OChatQALO.ServiceDefaults.csproj", "{16686D0C-BE80-50CE-9E6A-4458C2E92571}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OChatQALO.AppHost", "OChatQALO\OChatQALO.AppHost\OChatQALO.AppHost.csproj", "{0CC0D3F6-375D-B1CB-E8DF-D735CE59EF83}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{799E1F8C-2007-5815-3430-A5CC939D0AA1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{799E1F8C-2007-5815-3430-A5CC939D0AA1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{799E1F8C-2007-5815-3430-A5CC939D0AA1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{799E1F8C-2007-5815-3430-A5CC939D0AA1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{16686D0C-BE80-50CE-9E6A-4458C2E92571}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{16686D0C-BE80-50CE-9E6A-4458C2E92571}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{16686D0C-BE80-50CE-9E6A-4458C2E92571}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{16686D0C-BE80-50CE-9E6A-4458C2E92571}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0CC0D3F6-375D-B1CB-E8DF-D735CE59EF83}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0CC0D3F6-375D-B1CB-E8DF-D735CE59EF83}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0CC0D3F6-375D-B1CB-E8DF-D735CE59EF83}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0CC0D3F6-375D-B1CB-E8DF-D735CE59EF83}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {68A027B4-D995-4CB3-838F-B3D42336C33B}
+	EndGlobalSection
+EndGlobal

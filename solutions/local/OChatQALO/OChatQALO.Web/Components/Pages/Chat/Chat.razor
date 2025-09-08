@@ -1,0 +1,324 @@
+﻿@page "/"
+@using System.ComponentModel
+@using System.Linq
+@using OChatQALO.AI.Services
+@inject IChatService ChatService
+@inject NavigationManager Nav
+@inject SemanticSearch Search
+@inject IFeatureRequestService FeatureRequestService
+@inject IGitHubMcpService GitHubMcpService
+@inject ILogger<Chat> Logger
+@inject ILogger<McpChatTools> McpLogger
+@implements IDisposable
+
+<PageTitle>Chat</PageTitle>
+
+<ChatHeader 
+    OnNewChat="@ResetConversationAsync" 
+    IsMcpEnabled="@isMcpEnabled"
+    OnMcpToggle="@HandleMcpToggleAsync"
+    McpConnectionStatus="@mcpConnectionStatus" />
+
+<div class="message-list-container">
+    <ChatMessageList Messages="@messages" InProgressMessage="@currentResponseMessage">
+        <NoMessagesContent>
+            <div>To get started, try asking about these example documents. You can replace these with your own data and replace this message.</div>
+            <ChatCitation File="Example_Emergency_Survival_Kit.pdf"/>
+            <ChatCitation File="Example_GPS_Watch.pdf"/>
+        </NoMessagesContent>
+    </ChatMessageList>
+
+    @if (isProcessingRequest)
+    {
+        <div class="loading-indicator-message page-width">
+            <div class="loading-content">
+                <div class="spinner-enhanced"></div>
+                <span class="loading-text">Processing your request...</span>
+                <div class="loading-dots">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="chat-container">
+    <ChatSuggestions OnSelected="@AddUserMessageAsync" @ref="@chatSuggestions" />
+    <ChatInput OnSend="@AddUserMessageAsync" @ref="@chatInput" />
+</div>
+
+@code {
+    private const string BaseSystemPrompt = @"
+        You are an assistant who answers questions about information you retrieve.
+        Use only simple markdown to format your responses.
+
+        Use the search tool to find relevant information. When you use the search tool, you will receive results in this format:
+        Source X: File ""filename"", Page Y
+        Content: [text content]
+
+        After providing your answer based on the search results, always add citations at the end in this exact XML format:
+        <citation filename='filename' page_number='Y'>short relevant quote</citation>
+
+        Rules for citations:
+        - Always include citations when you use search results in your answer
+        - The quote must be a short excerpt (max 5 words) taken word-for-word from the search result content
+        - Use single 'quotes' around attribute values in the citation tags
+        - Place citations at the very end of your response with no surrounding text
+        - Only create citations for information you actually used from the search results
+
+        IMPORTANT: Only use citations for search results. Do NOT use citations for other tool results.
+        ";
+
+    private const string McpSystemPrompt = @"You are a helpful assistant with access to both search capabilities and GitHub MCP tools.
+
+SEARCH TOOL RESULTS: When presenting search results, include citations in square brackets with links, like: [1](url1), [2](url2), etc.
+
+FOR GITHUB MCP TOOL RESULTS: Format the GitHub data in a user-friendly way:
+- For issue lists: The data will already be formatted as a nice markdown table with hyperlinked titles - present this table directly
+- The GitHub issue links should open in new tabs - add a note mentioning this after the table
+- For other GitHub data: Present in readable format with proper structure
+- DO NOT display raw JSON - the data will already be formatted nicely
+- DO NOT add citations, XML tags, or search-style formatting to GitHub results
+
+When both types of tools are available, clearly distinguish between search results (with citations) and GitHub data (formatted tables).";
+
+    private readonly ChatOptions chatOptions = new();
+    private readonly List<ChatMessage> messages = new();
+    private CancellationTokenSource? currentResponseCancellation;
+    private ChatMessage? currentResponseMessage;
+    private ChatInput? chatInput;
+    private ChatSuggestions? chatSuggestions;
+    
+    // MCP State Management
+    private bool isMcpEnabled = false;
+    private string mcpConnectionStatus = "disconnected";
+    private IList<AITool> baseChatTools = new List<AITool>();
+    private IList<AITool> mcpChatTools = new List<AITool>();
+    
+    // Loading state management
+    private bool isProcessingRequest = false;
+
+    protected override void OnInitialized()
+    {
+        UpdateSystemPrompt();
+        
+        // Initialize base chat tools (always available)
+        baseChatTools = [AIFunctionFactory.Create(SearchAsync)];
+        
+        // Initialize MCP tools (available when MCP is enabled) - cast to AITool
+        mcpChatTools = McpChatTools.CreateMcpChatFunctions(
+            FeatureRequestService, 
+            GitHubMcpService, 
+            McpLogger).Cast<AITool>().ToList();
+        
+        // Set initial tools (only base tools)
+        UpdateChatTools();
+    }
+
+    private async Task AddUserMessageAsync(ChatMessage userMessage)
+    {
+        CancelAnyCurrentResponse();
+
+        // Add the user message to the conversation
+        messages.Add(userMessage);
+        chatSuggestions?.Clear();
+        await chatInput!.FocusAsync();
+
+        // Set loading state
+        isProcessingRequest = true;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            // Display a new response from the ChatService, streaming responses
+            // aren't supported because Ollama will not support both streaming and using Tools
+            currentResponseCancellation = new();
+            var response = await ChatService.GetResponseAsync(messages, chatOptions, currentResponseCancellation.Token);
+
+            // Log response details for debugging
+            Logger.LogInformation("Chat response received - Text: {ResponseText}, Messages Count: {MessageCount}", 
+                response.Text?.Substring(0, Math.Min(response.Text.Length, 200)) ?? "null", 
+                response.Messages?.Count ?? 0);
+
+            // Store responses in the conversation, and begin getting suggestions  
+            if (response.Messages != null && response.Messages.Count > 0)
+            {
+                foreach (var msg in response.Messages)
+                {
+                    Logger.LogInformation("Adding message - Role: {Role}, Text: {Text}", 
+                        msg.Role, msg.Text?.Substring(0, Math.Min(msg.Text?.Length ?? 0, 100)) ?? "null");
+                }
+                messages.AddRange(response.Messages);
+                await InvokeAsync(StateHasChanged); // Force UI update after adding messages
+            }
+            else if (!string.IsNullOrEmpty(response.Text))
+            {
+                // If there are no messages but there is response text, create a message
+                Logger.LogInformation("No messages in response, creating assistant message from response text");
+                var assistantMessage = new ChatMessage(ChatRole.Assistant, response.Text);
+                messages.Add(assistantMessage);
+                await InvokeAsync(StateHasChanged);
+            }
+            chatSuggestions?.Update(messages);
+        }
+        finally
+        {
+            // Clear loading state
+            isProcessingRequest = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void CancelAnyCurrentResponse()
+    {
+        // If a response was cancelled while streaming, include it in the conversation so it's not lost
+        if (currentResponseMessage is not null)
+        {
+            messages.Add(currentResponseMessage);
+        }
+
+        currentResponseCancellation?.Cancel();
+        currentResponseMessage = null;
+    }
+
+    private async Task ResetConversationAsync()
+    {
+        CancelAnyCurrentResponse();
+        messages.Clear();
+        UpdateSystemPrompt(); // This will add the appropriate system message based on MCP state
+        chatSuggestions?.Clear();
+        await chatInput!.FocusAsync();
+    }
+
+    [Description("Searches for information using a phrase or keyword")]
+    private async Task<IEnumerable<string>> SearchAsync(
+        [Description("The phrase to search for.")] string searchPhrase,
+        [Description("If possible, specify the filename to search that file only. If not provided or empty, the search includes all files.")] string? filenameFilter = null)
+    {
+        await InvokeAsync(StateHasChanged);
+        var results = await Search.SearchAsync(searchPhrase, filenameFilter, maxResults: 5);
+        return results.Select((result, index) =>
+            $"Source {index + 1}: File \"{result.DocumentId}\", Page {result.PageNumber}\nContent: {result.Text}\n---");
+    }
+
+    // MCP Management Methods
+    private async Task HandleMcpToggleAsync(bool enabled)
+    {
+        Logger.LogInformation("MCP toggle requested: {Enabled}", enabled);
+        
+        isMcpEnabled = enabled;
+        
+        if (enabled)
+        {
+            mcpConnectionStatus = "connecting";
+            StateHasChanged(); // Update UI immediately
+            
+            // Test MCP connection
+            try
+            {
+                var isConnected = await GitHubMcpService.TestConnectionAsync();
+                mcpConnectionStatus = isConnected ? "connected" : "error";
+                
+                if (isConnected)
+                {
+                    Logger.LogInformation("MCP enabled and connected successfully");
+                }
+                else
+                {
+                    Logger.LogWarning("MCP enabled but connection failed");
+                    isMcpEnabled = false; // Disable if connection fails
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Error testing MCP connection");
+                mcpConnectionStatus = "error";
+                isMcpEnabled = false; // Disable if connection fails
+            }
+        }
+        else
+        {
+            mcpConnectionStatus = "disconnected";
+            Logger.LogInformation("MCP disabled");
+        }
+        
+        UpdateChatTools();
+        UpdateSystemPrompt(); // Update system prompt when MCP state changes
+        StateHasChanged();
+    }
+    
+    private void UpdateSystemPrompt()
+    {
+        // Remove existing system message if present
+        var existingSystemMessage = messages.FirstOrDefault(m => m.Role == ChatRole.System);
+        if (existingSystemMessage != null)
+        {
+            messages.Remove(existingSystemMessage);
+        }
+        
+        // Create new system prompt based on MCP state
+        string systemPrompt;
+        if (isMcpEnabled && mcpConnectionStatus == "connected")
+        {
+            // When MCP is enabled, use a system prompt that clearly distinguishes between search and GitHub MCP tools
+            systemPrompt = @"
+                You are an assistant who helps with information retrieval and GitHub management.
+                Use only simple markdown to format your responses.
+
+                You have access to TWO TYPES of tools:
+                1. SEARCH TOOLS - for finding information in documents
+                2. GITHUB MCP TOOLS - for GitHub operations (creating issues, listing issues, etc.)
+
+                CRITICAL INSTRUCTIONS:
+                
+                FOR SEARCH TOOL RESULTS ONLY:
+                - Search results come in format: Source X: File ""filename"", Page Y / Content: [text]
+                - When you use search results in your answer, end your reply with citations in this exact XML format:
+                - <citation filename='filename' page_number='Y'>short relevant quote</citation>
+                - The quote must be max 5 words, taken word-for-word from the search result content
+                - Use single quotes around attribute values
+                - Place citations at the very end with no surrounding text
+                
+                FOR GITHUB MCP TOOL RESULTS:
+                - Return the text EXACTLY as provided by the function
+                - DO NOT add citations, XML tags, or any other formatting
+                - DO NOT treat GitHub MCP results as search results
+                - These are live GitHub API responses, not document search results
+                
+                When users ask to create issues, list issues, or manage GitHub items, use GitHub MCP functions and return their results directly without any modifications.
+                ";
+        }
+        else
+        {
+            // When MCP is disabled, use the original system prompt
+            systemPrompt = BaseSystemPrompt;
+        }
+        
+        // Add new system message at the beginning
+        messages.Insert(0, new(ChatRole.System, systemPrompt));
+    }
+    
+    private void UpdateChatTools()
+    {
+        // Always include base tools
+        var allTools = baseChatTools.ToList();
+        
+        // Add MCP tools if enabled and connected
+        if (isMcpEnabled && mcpConnectionStatus == "connected")
+        {
+            allTools.AddRange(mcpChatTools);
+            Logger.LogInformation("Chat tools updated with MCP functions. Total tools: {Count}", allTools.Count);
+        }
+        else
+        {
+            Logger.LogInformation("Chat tools updated without MCP functions. Total tools: {Count}", allTools.Count);
+        }
+        
+        chatOptions.Tools = allTools;
+    }
+
+    public void Dispose()
+        => currentResponseCancellation?.Cancel();
+}

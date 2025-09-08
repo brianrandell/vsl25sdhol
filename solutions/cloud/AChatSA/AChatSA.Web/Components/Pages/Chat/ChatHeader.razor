@@ -1,0 +1,73 @@
+<div class="chat-header-container main-background-gradient">
+    <div class="chat-header-controls page-width">
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <button class="btn-default" @onclick="@OnNewChat">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="new-chat-icon">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                New chat
+            </button>
+
+            <button class="@GetMcpButtonClass()" @onclick="@ToggleMcp" title="@GetMcpTooltip()">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="new-chat-icon">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                </svg>
+                GitHub MCP
+                <span class="mcp-status-badge @GetMcpStatusClass()">@GetMcpStatusText()</span>
+            </button>
+
+            <a href="/feature-request" class="btn-default" style="text-decoration: none; display: flex; align-items: center; gap: 0.5rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="new-chat-icon">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+                </svg>
+                Feature Request
+            </a>
+        </div>
+    </div>
+
+    <div class="page-width" style="display: flex; justify-content: space-between; align-items: center;">
+        <h1>AChatSA.Web</h1>
+        @if (!string.IsNullOrEmpty(Navigation.Uri) && !Navigation.Uri.EndsWith("/"))
+        {
+            <a href="/" class="btn-default" style="text-decoration: none;">← Back to Chat</a>
+        }
+    </div>
+</div>
+
+@inject NavigationManager Navigation
+
+@code {
+    [Parameter] public EventCallback OnNewChat { get; set; }
+    [Parameter] public bool IsMcpEnabled { get; set; }
+    [Parameter] public EventCallback<bool> OnMcpToggle { get; set; }
+    [Parameter] public string McpConnectionStatus { get; set; } = "disconnected";
+
+    private async Task ToggleMcp() => await OnMcpToggle.InvokeAsync(!IsMcpEnabled);
+    private string GetMcpButtonClass() => IsMcpEnabled ? "btn-default mcp-enabled" : "btn-default";
+    private string GetMcpStatusClass() => McpConnectionStatus switch
+    {
+        "connected" => "status-connected",
+        "connecting" => "status-connecting",
+        "error" => "status-error",
+        _ => "status-disconnected"
+    };
+    private string GetMcpStatusText() => McpConnectionStatus switch
+    {
+        "connected" => "✓",
+        "connecting" => "⏳",
+        "error" => "✗",
+        _ => "○"
+    };
+    private string GetMcpTooltip()
+    {
+        var baseText = IsMcpEnabled ? "Disable GitHub MCP integration" : "Enable GitHub MCP integration";
+        var statusText = McpConnectionStatus switch
+        {
+            "connected" => "Connected",
+            "connecting" => "Connecting...",
+            "error" => "Connection Error",
+            _ => "Disconnected"
+        };
+        return $"{baseText} - Status: {statusText}";
+    }
+}

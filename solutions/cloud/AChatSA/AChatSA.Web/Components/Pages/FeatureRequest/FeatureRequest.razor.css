@@ -1,0 +1,18 @@
+/* Basic layout styling adapted from local */
+.feature-request-page { padding: 1rem 0; }
+.status-container { margin: 1rem auto; }
+.status-card { display: flex; gap: 1rem; padding: 1rem; border-radius: 8px; }
+.status-card.success { background: #ecfdf5; border: 1px solid #a7f3d0; }
+.status-card.error { background: #fef2f2; border: 1px solid #fecaca; }
+.status-icon svg { width: 2rem; height: 2rem; }
+.status-actions { display: flex; gap: .5rem; margin-top: .5rem; }
+.btn-create { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .75rem; border-radius: 6px; background: #111827; color: white; border: 1px solid #111827; }
+.btn-subtle { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .75rem; border-radius: 6px; border: 1px solid #d1d5db; background: white; color: #111827; }
+.main-content { margin-top: 1rem; }
+.two-columns { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+.column-right, .column-left { background: white; border: 1px solid #e5e7eb; border-radius: 8px; }
+
+@media (min-width: 1024px) {
+  .two-columns { grid-template-columns: 1fr 1fr; }
+}
+

@@ -1,0 +1,13 @@
+.feature-request-input .input-box {
+  border: 1px solid #e5e7eb; border-radius: 8px; background: white; display: block; padding: .5rem;
+}
+.feature-request-input textarea { width: 100%; border: none; outline: none; resize: vertical; font-size: 1rem; color: #111827; }
+.tools { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .5rem; }
+.example-suggestions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.example-btn { padding: .25rem .5rem; }
+.action-buttons { display: flex; align-items: center; gap: .25rem; }
+.send-button { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; border: 1px solid #111827; background: #111827; color: white; }
+.tool-icon { width: 1rem; height: 1rem; }
+.processing { animation: spin 1s linear infinite; }
+@keyframes spin { 100% { transform: rotate(360deg); } }
+

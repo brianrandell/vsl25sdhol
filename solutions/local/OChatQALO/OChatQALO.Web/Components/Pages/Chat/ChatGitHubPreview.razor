@@ -1,0 +1,131 @@
+@using System.Text.Json
+@using OChatQALO.AI.Services
+@using OChatQALO.Web.Models
+
+<div class="github-preview-container">
+    @if (PreviewData != null)
+    {
+        <div class="github-preview-card">
+            <div class="preview-header">
+                <div class="github-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                    </svg>
+                </div>
+                <h3>
+                    @if (PreviewData.Success && PreviewData.IssueUrl != null)
+                    {
+                        <span>✅ GitHub Issue Created</span>
+                    }
+                    else if (PreviewData.Preview)
+                    {
+                        <span>📋 GitHub Issue Preview</span>
+                    }
+                    else
+                    {
+                        <span>⚙️ Processing GitHub Issue</span>
+                    }
+                </h3>
+                @if (PreviewData.Category != null || PreviewData.Priority != null)
+                {
+                    <div class="metadata-badges">
+                        @if (PreviewData.Category != null)
+                        {
+                            <span class="category-badge">@PreviewData.Category</span>
+                        }
+                        @if (PreviewData.Priority != null)
+                        {
+                            <span class="priority-badge priority-@(PreviewData.Priority.ToLower())">
+                                @PreviewData.Priority Priority
+                            </span>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="preview-content">
+                <div class="field-group">
+                    <label class="field-label">Title</label>
+                    <div class="field-value title-field">@PreviewData.Title</div>
+                </div>
+
+                @if (PreviewData.Labels?.Length > 0)
+                {
+                    <div class="field-group">
+                        <label class="field-label">Labels</label>
+                        <div class="labels-container">
+                            @foreach (var label in PreviewData.Labels)
+                            {
+                                <span class="label-tag">@label</span>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(PreviewData.Description))
+                {
+                    <div class="field-group">
+                        <label class="field-label">Description</label>
+                        <div class="field-value description-field">
+                            <pre class="description-content">@PreviewData.Description</pre>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="preview-actions">
+                @if (PreviewData.Success && PreviewData.IssueUrl != null)
+                {
+                    <!-- Issue Created Successfully -->
+                    <a href="@PreviewData.IssueUrl" target="_blank" class="btn-success">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="action-icon">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                        </svg>
+                        View on GitHub
+                    </a>
+                }
+                else if (PreviewData.Preview)
+                {
+                    <!-- Preview State - Show confirmation buttons -->
+                    <button @onclick="OnCreateIssue" disabled="@IsCreatingIssue" class="btn-create">
+                        @if (IsCreatingIssue)
+                        {
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="action-icon processing">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                            </svg>
+                            <span>Creating Issue...</span>
+                        }
+                        else
+                        {
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="action-icon">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                            </svg>
+                            <span>Create GitHub Issue</span>
+                        }
+                    </button>
+                    
+                    <button @onclick="OnCancel" class="btn-subtle">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="action-icon">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        <span>Cancel</span>
+                    </button>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public GitHubPreviewData? PreviewData { get; set; }
+
+    [Parameter]
+    public bool IsCreatingIssue { get; set; }
+
+    [Parameter]
+    public EventCallback OnCreateIssue { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+}

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>c0b16d77-dd99-429b-9f8e-3e63f39f9d03</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI" Version="9.8.0" />
+    <PackageReference Include="Microsoft.SemanticKernel.Core" Version="1.64.0" />
+    <PackageReference Include="System.Linq.Async" Version="6.0.3" />
+    <PackageReference Include="Aspire.Qdrant.Client" Version="9.4.2" />
+    <PackageReference Include="Microsoft.SemanticKernel.Connectors.Qdrant" Version="1.53.0-preview" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OChatQALO.ServiceDefaults\OChatQALO.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\OChatQALO.DataIngestion\OChatQALO.DataIngestion.csproj" />
+    <ProjectReference Include="..\OChatQALO.AI\OChatQALO.AI.csproj" />
+  </ItemGroup>
+
+</Project>

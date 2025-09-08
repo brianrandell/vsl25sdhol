@@ -1,0 +1,103 @@
+@using AChatSA.AI.Services
+
+<div class="feature-request-preview">
+    @if (FeatureRequest != null && FeatureRequest.IsValid)
+    {
+        <div class="preview-card">
+            <div class="preview-header">
+                <h3>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="header-icon">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.728 9.728 0 00.75 3.75 9.728 9.728 0 003.75.75h.75v3.375z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 2.25H21a.75.75 0 01.75.75v5.25a.75.75 0 01-.75.75H15.75V2.25z" />
+                    </svg>
+                    GitHub Issue Preview
+                </h3>
+                <div class="preview-meta">
+                    <span class="category-badge">@FeatureRequest.Category</span>
+                    <span class="priority-badge priority-@(FeatureRequest.Priority.ToLower())">
+                        @FeatureRequest.Priority Priority
+                    </span>
+                </div>
+            </div>
+
+            <div class="preview-content">
+                <div class="field-group">
+                    <label class="field-label">Title</label>
+                    <div class="field-value title-field">@FeatureRequest.Title</div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Labels</label>
+                    <div class="labels-container">
+                        @foreach (var label in FeatureRequest.Labels)
+                        {
+                            <span class="label-tag">@label</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Description</label>
+                    <div class="field-value description-field">
+                        <pre class="description-content">@FeatureRequest.Description</pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-actions">
+                <button @onclick="OnCreateIssue" disabled="@IsCreatingIssue" class="btn-create">
+                    @if (IsCreatingIssue)
+                    {
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="action-icon processing">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                        </svg>
+                        <span>Creating Issue...</span>
+                    }
+                    else
+                    {
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="action-icon">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                        </svg>
+                        <span>Create GitHub Issue</span>
+                    }
+                </button>
+                
+                <button @onclick="OnEdit" class="btn-subtle">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="action-icon">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                    </svg>
+                    <span>Edit Request</span>
+                </button>
+            </div>
+        </div>
+    }
+    else if (ShowPlaceholder)
+    {
+        <div class="preview-placeholder">
+            <div class="placeholder-content">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1" stroke="currentColor" class="placeholder-icon">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c0 .621-.504 1.125-1.125 1.125H9.375c-.621 0-1.125-.504-1.125-1.125V11.25c0-.621.504-1.125 1.125-1.125H20.25c.621 0 1.125.504 1.125 1.125v1.5" />
+                </svg>
+                <p>Enter your feature request above to see a preview of the GitHub issue that will be created.</p>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public FeatureRequestResult? FeatureRequest { get; set; }
+
+    [Parameter]
+    public bool IsCreatingIssue { get; set; }
+
+    [Parameter]
+    public bool ShowPlaceholder { get; set; }
+
+    [Parameter]
+    public EventCallback OnCreateIssue { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+}
+

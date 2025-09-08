@@ -1,0 +1,133 @@
+﻿.feature-request-input .input-box {
+    display: flex; 
+    flex-direction: column; 
+    background: white;
+    border: 1px solid rgb(229, 231, 235);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    margin-top: 1rem;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.feature-request-input .input-box:focus-within {
+    outline: 2px solid #4152d5;
+}
+
+.feature-request-input textarea {
+    resize: none;
+    border: none;
+    outline: none;
+    flex-grow: 1;
+    font-family: inherit;
+    line-height: 1.5;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.feature-request-input textarea:placeholder-shown + .tools .send-button {
+    --send-button-color: #aaa;
+}
+
+.tools {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.tool-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.send-button {
+    color: var(--send-button-color, #059669);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.send-button:hover:not(:disabled) {
+    color: #047857;
+    background: #f0fdf4;
+}
+
+.send-button:disabled {
+    color: #aaa;
+    cursor: not-allowed;
+}
+
+.example-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    flex: 1;
+}
+
+.example-btn {
+    font-size: 0.75rem;
+    padding: 0.125rem 0.5rem;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.example-btn:hover {
+    opacity: 1;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.action-buttons .btn-subtle {
+    color: #6b7280;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.action-buttons .btn-subtle:hover {
+    color: #374151;
+    background: #f3f4f6;
+}
+
+.processing {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+    .tools {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .example-suggestions {
+        justify-content: center;
+    }
+    
+    .action-buttons {
+        justify-content: flex-end;
+    }
+}
